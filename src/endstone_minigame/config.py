@@ -7,6 +7,7 @@ DEFAULT_MESSAGES = {
     "joined_queue": "§aTu rejoins la file {game}. En attente de joueurs...",
     "left": "§7Tu as quitté la file / la partie.",
     "not_in_anything": "§cTu n'es dans aucune file ni partie.",
+    "cannot_leave_in_game": "§cTu ne peux pas quitter une partie en cours. Déconnecte-toi pour abandonner.",
     "countdown": "§e{game} démarre dans {seconds}s...",
     "started": "§a{game} démarre !",
     "cancelled": "§cPas assez de joueurs, countdown annulé.",

@@ -160,16 +160,12 @@ class MatchmakingManager:
             self.tell(sender, self.msg("prefix") + self.msg("not_in_anything"))
             return True
 
+        if sender.name in g.playing:
+            self.tell(sender, self.msg("prefix") + self.msg("cannot_leave_in_game"))
+            return True
+
         if sender.name in g.queue:
             g.queue.discard(sender.name)
-        if sender.name in g.playing:
-            g.playing.discard(sender.name)
-            mg = self.get_minigame(g)
-            if mg is not None and hasattr(mg, "mm_remove_player"):
-                try:
-                    mg.mm_remove_player(sender.name)
-                except Exception:
-                    pass
 
         self.send_to_hub(sender.name)
         self.tell(sender, self.msg("prefix") + self.msg("left"))
