@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "endstone-minigame"
-version = "1.1.0"
+version = "1.1.1"
 description = "Plugin mini-jeux pour serveur Endstone"
 requires-python = ">=3.9"
 dependencies = ["endstone"]

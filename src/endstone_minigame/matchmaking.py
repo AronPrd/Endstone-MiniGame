@@ -157,6 +157,9 @@ class MatchmakingManager:
         if not g.lobby_coords:
             self.tell(sender, self.msg("prefix") + self.msg("no_lobby_set", game=g.display_name))
             return True
+        if len(g.queue) >= g.max_players:
+            self.tell(sender, self.msg("prefix") + self.msg("queue_full", game=g.display_name, max=g.max_players))
+            return True
         if self.get_minigame(g) is None:
             self.tell(sender, self.msg("prefix") + self.msg("plugin_missing", plugin=g.plugin_name, game=g.display_name))
             return True
@@ -231,7 +234,7 @@ class MatchmakingManager:
                 self.tell_name(p, self.msg("prefix") + self.msg("no_arena", game=g.display_name))
             return
 
-        players = list(g.queue)
+        players = list(g.queue)[: g.max_players]
         g.queue.clear()
         arena_id = free_arena.get("id")
         try:
@@ -293,7 +296,7 @@ class MatchmakingManager:
         if not self._has_admin(sender):
             self.tell(sender, self.msg("no_permission"))
             return True
-        usage = "/mm create|delete|setlobby|sethub|maintenance|set|start|stop|list|reload"
+        usage = "/mm create|delete|setlobby|sethub|maintenance|set|setmin|setmax|setcountdown|start|stop|list|reload"
         if not args:
             self.tell(sender, self.msg("bad_usage", usage=usage))
             return True
@@ -339,6 +342,9 @@ class MatchmakingManager:
                 key = "maint_on" if g.maintenance else "maint_off"
                 self.tell(sender, self.msg("prefix") + self.msg(key, game=g.display_name))
             return True
+        if sub in ("setmin", "setmax", "setcountdown") and len(args) >= 3:
+            self._cmd_setting(sender, sub, args[1].lower(), args[2])
+            return True
         if sub == "set" and len(args) >= 4:
             g = self.games.get(args[1].lower())
             if g and hasattr(g, args[2]):
@@ -352,6 +358,40 @@ class MatchmakingManager:
 
         self.tell(sender, self.msg("bad_usage", usage=usage))
         return True
+
+    def _cmd_setting(self, sender, sub: str, gid: str, raw_value: str):
+        g = self.games.get(gid)
+        if not g:
+            self.tell(sender, self.msg("prefix") + self.msg("game_unknown", game=gid, list=", ".join(self.games)))
+            return
+        try:
+            value = int(raw_value)
+        except ValueError:
+            self.tell(sender, self.msg("prefix") + self.msg("invalid_number", value=raw_value))
+            return
+
+        if sub == "setmin":
+            if value < 1:
+                value = 1
+            g.min_players = value
+            if g.max_players < g.min_players:
+                g.max_players = g.min_players
+            key, final = "min_players", g.min_players
+        elif sub == "setmax":
+            if value < 1:
+                value = 1
+            g.max_players = value
+            if g.min_players > g.max_players:
+                g.min_players = g.max_players
+            key, final = "max_players", g.max_players
+        else:
+            if value < 0:
+                value = 0
+            g.countdown_seconds = value
+            key, final = "countdown_seconds", g.countdown_seconds
+
+        self.save_config()
+        self.tell(sender, self.msg("prefix") + self.msg("setting_set", game=gid, key=key, value=final))
 
     def _cmd_create(self, sender, args: list):
         gid = args[1].lower()
@@ -422,7 +462,7 @@ class MatchmakingManager:
                     arenas_txt = f"{free}/{len(arenas)} libres"
                 except Exception:
                     arenas_txt = "erreur API"
-            self.tell(sender, f"§b{g.display_name} §7({gid})§r{flag} §8- file: {len(g.queue)} | arènes: {arenas_txt} | état: {g.state}")
+            self.tell(sender, f"§b{g.display_name} §7({gid})§r{flag} §8- file: {len(g.queue)}/{g.max_players} | min: {g.min_players} | countdown: {g.countdown_seconds}s | arènes: {arenas_txt} | état: {g.state}")
 
     def _has_admin(self, sender) -> bool:
         if hasattr(sender, "has_permission"):

@@ -5,6 +5,7 @@ DEFAULT_MESSAGES = {
     "already_in_game": "§cTu es déjà dans une file ou une partie.",
     "no_lobby_set": "§cLe lobby de {game} n'a pas encore de coordonnées.",
     "joined_queue": "§aTu rejoins la file {game}. En attente de joueurs...",
+    "queue_full": "§cLa file de {game} est pleine ({max} joueurs max).",
     "left": "§7Tu as quitté la file / la partie.",
     "not_in_anything": "§cTu n'es dans aucune file ni partie.",
     "cannot_leave_in_game": "§cTu ne peux pas quitter une partie en cours. Déconnecte-toi pour abandonner.",
@@ -22,6 +23,8 @@ DEFAULT_MESSAGES = {
     "hub_set": "§aHub défini à ta position.",
     "maint_on": "§e{game} passé en maintenance.",
     "maint_off": "§a{game} sorti de maintenance.",
+    "setting_set": "§a{game}.{key} = {value}",
+    "invalid_number": "§cValeur invalide : {value}.",
     "reloaded": "§aConfiguration rechargée.",
     "bad_usage": "§cUsage : {usage}",
 }
