@@ -5,7 +5,7 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 
 
 class MiniGamePlugin(Plugin):
@@ -15,7 +15,7 @@ class MiniGamePlugin(Plugin):
     commands = {
         "join": {
             "description": "Rejoindre la file d'un mini-jeu.",
-            "usages": ["/join <game>"],
+            "usages": ["/join"],
             "permissions": ["matchmaking.command.join"],
         },
         "leave": {
@@ -25,18 +25,7 @@ class MiniGamePlugin(Plugin):
         },
         "mm": {
             "description": "Gestion des mini-jeux.",
-            "usages": [
-                "/mm create <game> <plugin> [nom]",
-                "/mm delete <game>",
-                "/mm setlobby <game>",
-                "/mm sethub",
-                "/mm maintenance <game> <on|off>",
-                "/mm set <game> <key> <value>",
-                "/mm start <game>",
-                "/mm stop <game>",
-                "/mm list",
-                "/mm reload",
-            ],
+            "usages": ["/mm create | delete | setlobby | sethub | maintenance | set | start | stop | list | reload"],
             "permissions": ["matchmaking.command.mm"],
         },
     }
