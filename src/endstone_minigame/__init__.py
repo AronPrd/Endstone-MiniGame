@@ -5,7 +5,7 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "1.1.4"
+__version__ = "1.1.5"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
@@ -40,10 +40,7 @@ class MiniGamePlugin(Plugin):
                 "/mm setlobby <jeu: str>",
                 "/mm sethub",
                 "/mm maintenance <jeu: str> <etat: str>",
-                "/mm setmin <jeu: str> <valeur: int>",
-                "/mm setmax <jeu: str> <valeur: int>",
-                "/mm setcountdown <jeu: str> <secondes: int>",
-                "/mm set <jeu: str> <cle: str> <valeur: int>",
+                "/mm set <jeu: str> <reglage: message>",
                 "/mm start <jeu: str>",
                 "/mm stop <jeu: str>",
                 "/mm list",
@@ -79,7 +76,43 @@ class MiniGamePlugin(Plugin):
         self.logger.info(f"{ORANGE}[MiniGame] Desactive (v{__version__}).{RESET}")
 
     def on_command(self, sender: CommandSender, command: Command, args: list) -> bool:
+        if command.name == "mm" and args and args[0].lower() == "set":
+            return self._cmd_set(sender, args[1:])
         return self.mm.on_command(sender, command, args)
+
+    def _cmd_set(self, sender: CommandSender, args: list) -> bool:
+        if not sender.has_permission("matchmaking.command.mm"):
+            sender.send_message("§cTu n'as pas la permission d'utiliser cette commande.")
+            return True
+        if len(args) < 2:
+            sender.send_message("§cUtilisation : /mm set <jeu> <cle> <valeur>")
+            return True
+        game = self.mm.games.get(args[0].lower())
+        if game is None:
+            sender.send_message(f"§cJeu inconnu : {args[0]}")
+            return True
+        rest = " ".join(args[1:]).strip()
+        if " " not in rest:
+            sender.send_message("§cUtilisation : /mm set <jeu> <cle> <valeur>")
+            return True
+        key, value = rest.split(" ", 1)
+        key = key.strip()
+        value = value.strip()
+        if key in ("min_players", "max_players", "countdown_seconds"):
+            try:
+                value = int(value)
+            except ValueError:
+                sender.send_message(f"§cValeur invalide pour {key} : {value}")
+                return True
+        elif key == "display_name":
+            value = value
+        else:
+            sender.send_message(f"§cRéglage inconnu : {key}. Utilise : min_players, max_players, countdown_seconds, display_name.")
+            return True
+        setattr(game, key, value)
+        self.mm.save_config()
+        sender.send_message(f"§a{game.id}.{key} = §e{getattr(game, key)}")
+        return True
 
     @event_handler
     def on_player_quit(self, event: PlayerQuitEvent) -> None:
