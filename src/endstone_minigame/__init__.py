@@ -5,7 +5,7 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 class MiniGamePlugin(Plugin):

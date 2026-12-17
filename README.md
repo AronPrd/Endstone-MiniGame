@@ -2,53 +2,65 @@
 
 Plugin de matchmaking configurable pour serveur Endstone.
 
-## Fonctionnement
+## Installation
 
-Un mini-jeu est créé avec une commande, relié à un plugin d'arènes, et possède un lobby unique où les joueurs attendent. Quand le nombre minimum de joueurs est atteint, un countdown démarre puis le matchmaking demande au plugin mini-jeu une arène libre et y envoie les joueurs. Le matchmaking ne gère aucune arène : il interroge le plugin pour connaître leur état.
+Placez le fichier `endstone_minigame-X.Y.Z-py3-none-any.whl` dans le dossier `plugins/` du serveur, puis redémarrez.
 
-## Commandes joueur
+## Auto-update
+
+Le plugin vérifie la dernière release stable GitHub :
+
+- au démarrage ;
+- à l'arrêt du serveur ;
+
+Lorsqu'une version plus récente est disponible, le wheel est téléchargé dans `plugins/`, l'ancienne installation est supprimée, puis la nouvelle version est appliquée au redémarrage suivant. Les préreleases et versions bêta sont ignorées.
+
+## Commandes
+
+### Joueur
 
 | Commande | Description |
-| --- | --- |
-| `/join <jeu>` | Rejoindre la file d'un mini-jeu. |
-| `/leave` | Quitter la file d'attente (commune à tous les jeux, renvoie au hub). |
+|---|---|
+| `/join <jeu>` | Rejoint la file d'un mini-jeu |
+| `/leave` | Quitte la file d'attente et renvoie au hub |
 
-## Commandes administration
+Un joueur en pleine partie ne peut pas utiliser `/leave` : seule la déconnexion le retire du match. Permission : `matchmaking.command.join`, `matchmaking.command.leave`.
 
-Permission requise : `matchmaking.admin`.
+### Administration
+
+Permission : `matchmaking.admin` (opérateurs).
 
 | Commande | Description |
-| --- | --- |
-| `/mm create <jeu> <plugin> [nom]` | Crée un jeu lié au plugin d'arènes, avec un lobby par défaut. |
-| `/mm delete <jeu>` | Supprime un jeu. |
-| `/mm setlobby <jeu>` | Définit les coordonnées du lobby à ta position. |
-| `/mm sethub` | Définit le hub global (retour sur `/leave` et fin de partie). |
-| `/mm maintenance <jeu> <on\|off>` | Active ou désactive la maintenance (bloque les joins). |
-| `/mm set <jeu> <clé> <valeur>` | Modifie un paramètre (min_players, max_players, countdown_seconds, display_name...). |
-| `/mm start <jeu>` | Lance une partie manuellement. |
-| `/mm stop <jeu>` | Arrête la partie et renvoie les joueurs au hub. |
-| `/mm list` | Affiche l'état des jeux et des arènes (interrogées auprès des plugins). |
-| `/mm reload` | Recharge la configuration. |
+|---|---|
+| `/mm create <jeu> <plugin> [nom]` | Crée un mini-jeu lié à un plugin d'arènes, avec un lobby par défaut |
+| `/mm delete <jeu>` | Supprime un mini-jeu |
+| `/mm setlobby <jeu>` | Définit les coordonnées du lobby à la position actuelle |
+| `/mm sethub` | Définit le hub où sont renvoyés les joueurs |
+| `/mm maintenance <jeu> <on\|off>` | Active ou désactive la maintenance (bloque les joins) |
+| `/mm set <jeu> <clé> <valeur>` | Modifie un paramètre : `min_players`, `max_players`, `countdown_seconds`, `display_name` |
+| `/mm start <jeu>` | Lance une partie manuellement |
+| `/mm stop <jeu>` | Arrête la partie et renvoie les joueurs au hub |
+| `/mm list` | Affiche la file et l'état des arènes de chaque jeu |
+| `/mm reload` | Recharge la configuration |
 
-## Contrat d'API des plugins mini-jeux
+### API des plugins d'arènes
 
-Le plugin d'arènes lié à un jeu doit exposer ces méthodes :
+Le matchmaking ne gère aucune arène : il interroge le plugin lié à chaque jeu. Ce plugin doit exposer :
 
 ```python
 def mm_list_arenas(self) -> list[dict]:
-    # Retourne l'état des arènes
     return [{"id": "arena1", "free": True}, {"id": "arena2", "free": False}]
 
 def mm_start_game(self, players: list[str], arena_id: str) -> bool:
-    # Démarre une partie sur l'arène donnée, retourne True si OK
     return True
 
 def mm_remove_player(self, player: str) -> None:
-    # Optionnel : retire un joueur (leave ou déconnexion)
     pass
 ```
 
-## Exemple de mise en place
+`mm_remove_player` est optionnel et appelé lors d'une déconnexion.
+
+### Exemple de mise en place
 
 ```
 /mm sethub
@@ -57,8 +69,8 @@ def mm_remove_player(self, player: str) -> None:
 /mm set bomberwar min_players 4
 ```
 
-Les joueurs font ensuite `/join bomberwar`.
+Les joueurs rejoignent ensuite avec `/join bomberwar`.
 
-## Installation et mise à jour
+## Release
 
-Le plugin dispose d'une mise à jour automatique : au démarrage, il compare sa version à la dernière release GitHub et télécharge la nouvel version si nécessaire (un redémarrage du serveur applique la mise à jour).
+Pousser un tag `vX.Y.Z` déclenche le build et la publication du wheel via GitHub Actions.
