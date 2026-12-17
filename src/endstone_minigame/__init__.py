@@ -5,7 +5,7 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
