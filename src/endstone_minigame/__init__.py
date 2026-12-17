@@ -5,12 +5,21 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "1.0.3"
+__version__ = "1.0.4"
+
+YELLOW = "\033[33m"
+GREEN = "\033[32m"
+ORANGE = "\033[38;5;208m"
+RED = "\033[31m"
+RESET = "\033[0m"
 
 
 class MiniGamePlugin(Plugin):
+    name = "MiniGame"
+    version = __version__
     prefix = "MiniGame"
     api_version = "0.11"
+    description = "Plugin de matchmaking configurable : jeux, lobby, hub et maintenance."
 
     commands = {
         "join": {
@@ -25,7 +34,18 @@ class MiniGamePlugin(Plugin):
         },
         "mm": {
             "description": "Gestion des mini-jeux.",
-            "usages": ["/mm create | delete | setlobby | sethub | maintenance | set | start | stop | list | reload"],
+            "usages": [
+                "/mm create",
+                "/mm delete",
+                "/mm setlobby",
+                "/mm sethub",
+                "/mm maintenance",
+                "/mm set",
+                "/mm start",
+                "/mm stop",
+                "/mm list",
+                "/mm reload",
+            ],
             "permissions": ["matchmaking.command.mm"],
         },
     }
@@ -41,18 +61,19 @@ class MiniGamePlugin(Plugin):
         run_auto_update()
 
     def on_enable(self) -> None:
+        self.logger.info(f"{YELLOW}[MiniGame] Activation de MiniGame v{__version__}...{RESET}")
         self.mm = MatchmakingManager(self)
         self.register_events(self)
         self.server.scheduler.run_task(self, self.mm.monitor, delay=20, period=100)
-        self.logger.info(f"Endstone-MiniGame active (v{__version__})")
+        self.logger.info(f"{GREEN}[MiniGame] Active avec succes (v{__version__}).{RESET}")
 
     def on_disable(self) -> None:
         try:
             self.server.scheduler.cancel_tasks(self)
-        except Exception:
-            pass
+        except Exception as exc:
+            self.logger.warning(f"{RED}[MiniGame] Erreur a l'arret des taches: {exc}{RESET}")
         run_auto_update()
-        self.logger.info("Endstone-MiniGame desactive")
+        self.logger.info(f"{ORANGE}[MiniGame] Desactive (v{__version__}).{RESET}")
 
     def on_command(self, sender: CommandSender, command: Command, args: list) -> bool:
         return self.mm.on_command(sender, command, args)
