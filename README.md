@@ -1,6 +1,6 @@
 # Endstone-MiniGame
 
-Plugin de matchmaking configurable pour serveur Endstone. Il crée et gère des mini-jeux entièrement en jeu, sans toucher au code, et délègue la gestion des arènes à des plugins mini-jeux externes via une API simple.
+Plugin de matchmaking configurable pour serveur Endstone.
 
 ## Fonctionnement
 
