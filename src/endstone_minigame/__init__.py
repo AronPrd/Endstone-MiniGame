@@ -56,8 +56,8 @@ class MiniGamePlugin(Plugin):
     permissions = {
         "matchmaking.command.join": {"description": "Rejoindre un jeu.", "default": True},
         "matchmaking.command.leave": {"description": "Quitter.", "default": True},
-        "matchmaking.command.mm": {"description": "Gestion matchmaking.", "default": False},
-        "matchmaking.admin": {"description": "Admin matchmaking.", "default": False},
+        "matchmaking.command.mm": {"description": "Gestion matchmaking.", "default": "op"},
+        "matchmaking.admin": {"description": "Admin matchmaking.", "default": "op"},
     }
 
     def on_load(self) -> None:
