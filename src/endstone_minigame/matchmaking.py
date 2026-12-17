@@ -91,7 +91,10 @@ class MatchmakingManager:
 
     def console(self, cmd: str):
         try:
-            self.server.dispatch_command(self.server.command_sender, cmd)
+            sender = getattr(self.server, "command_sender", None)
+            if sender is None:
+                return
+            self.server.dispatch_command(sender, cmd)
         except Exception:
             pass
 
@@ -129,6 +132,16 @@ class MatchmakingManager:
             if player in g.queue or player in g.playing:
                 return g
         return None
+
+    def _has_free_arena(self, g: Game) -> bool:
+        mg = self.get_minigame(g)
+        if mg is None:
+            return False
+        try:
+            arenas = mg.mm_list_arenas() or []
+            return any(a.get("free") for a in arenas)
+        except Exception:
+            return False
 
     def handle_join(self, sender, game_id: str) -> bool:
         g = self.games.get(game_id)
@@ -220,12 +233,13 @@ class MatchmakingManager:
 
         players = list(g.queue)
         g.queue.clear()
+        arena_id = free_arena.get("id")
         try:
-            ok = mg.mm_start_game(players, free_arena["id"])
+            ok = mg.mm_start_game(players, arena_id)
         except Exception:
             ok = False
 
-        if not ok:
+        if ok is False:
             g.queue.update(players)
             g.state = "WAITING"
             g.countdown = None
@@ -239,12 +253,25 @@ class MatchmakingManager:
         for p in players:
             self.tell_name(p, self.msg("prefix") + self.msg("started", game=g.display_name))
         for cmd in g.start_commands:
-            self.console(cmd.format(game=g.id, arena=free_arena.get("id"), players=len(players)))
+            self.console(cmd.format(game=g.id, arena=arena_id, players=len(players)))
 
     def check_cancel(self, g: Game):
         if g.state == "COUNTDOWN" and len(g.queue) < g.min_players:
             g.state = "WAITING"
             g.countdown = None
+
+    def monitor(self):
+        for g in list(self.games.values()):
+            if g.state == "PLAYING" and not g.playing:
+                g.state = "WAITING"
+                g.countdown = None
+                for cmd in g.end_commands:
+                    self.console(cmd.format(game=g.id))
+                continue
+            if g.state != "WAITING" or len(g.queue) < g.min_players:
+                continue
+            if self._has_free_arena(g):
+                self.check_start(g)
 
     def on_command(self, sender, command: Command, args: list) -> bool:
         name = command.name.lower()
@@ -398,9 +425,13 @@ class MatchmakingManager:
             self.tell(sender, f"§b{g.display_name} §7({gid})§r{flag} §8- file: {len(g.queue)} | arènes: {arenas_txt} | état: {g.state}")
 
     def _has_admin(self, sender) -> bool:
-        if not hasattr(sender, "has_permission"):
-            return True
-        return sender.has_permission("matchmaking.admin")
+        if hasattr(sender, "has_permission"):
+            try:
+                if sender.has_permission("matchmaking.admin"):
+                    return True
+            except Exception:
+                pass
+        return bool(getattr(sender, "is_op", False))
 
     def _player_loc(self, sender):
         try:
