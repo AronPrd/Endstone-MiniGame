@@ -5,7 +5,7 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "1.1.3"
+__version__ = "1.1.4"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
@@ -43,7 +43,7 @@ class MiniGamePlugin(Plugin):
                 "/mm setmin <jeu: str> <valeur: int>",
                 "/mm setmax <jeu: str> <valeur: int>",
                 "/mm setcountdown <jeu: str> <secondes: int>",
-                "/mm set <jeu: str> <cle: str> <valeur: str>",
+                "/mm set <jeu: str> <cle: str> <valeur: int>",
                 "/mm start <jeu: str>",
                 "/mm stop <jeu: str>",
                 "/mm list",
