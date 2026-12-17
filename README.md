@@ -11,7 +11,7 @@ Un mini-jeu est créé avec une commande, relié à un plugin d'arènes, et poss
 | Commande | Description |
 | --- | --- |
 | `/join <jeu>` | Rejoindre la file d'un mini-jeu. |
-| `/leave` | Quitter la file ou la partie en cours (commune à tous les jeux, renvoie au hub). |
+| `/leave` | Quitter la file d'attente (commune à tous les jeux, renvoie au hub). |
 
 ## Commandes administration
 
@@ -61,4 +61,4 @@ Les joueurs font ensuite `/join bomberwar`.
 
 ## Installation et mise à jour
 
-Le plugin dispose d'une mise à jour automatique : au démarrage, il compare sa version à la dernière release GitHub et télécharge le nouveau wheel si nécessaire (un redémarrage du serveur applique la mise à jour).
+Le plugin dispose d'une mise à jour automatique : au démarrage, il compare sa version à la dernière release GitHub et télécharge la nouvel version si nécessaire (un redémarrage du serveur applique la mise à jour).
