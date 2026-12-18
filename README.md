@@ -1,69 +1,82 @@
 # Endstone-MiniGame
 
-Plugin de matchmaking configurable pour serveur Endstone.
+Configurable matchmaking plugin for Endstone servers.
 
 ## Installation
 
-Placez le fichier `endstone_minigame-X.Y.Z-py3-none-any.whl` dans le dossier `plugins/` du serveur, puis redémarrez.
+Drop `endstone_minigame-X.Y.Z-py3-none-any.whl` into the server's `plugins/` folder, then restart.
 
 ## Auto-update
 
-Le plugin vérifie la dernière release stable GitHub :
+The plugin checks the latest stable GitHub release:
 
-- au démarrage ;
-- à l'arrêt du serveur ;
+- on startup;
+- on server shutdown.
 
-Lorsqu'une version plus récente est disponible, le wheel est téléchargé dans `plugins/`, l'ancienne installation est supprimée, puis la nouvelle version est appliquée au redémarrage suivant. Les préreleases et versions bêta sont ignorées.
+When a newer version is available, the wheel is downloaded to `plugins/`, the previous installation is removed and the new version is installed. Restart the server to apply it. Pre-releases and beta versions are ignored.
 
-## Commandes
+## Player experience
 
-### Joueur
+- Joining a queue sends a single chat message. Everything else is shown on the action bar.
+- While the countdown runs, a thin progress bar empties above the hotbar: `Starting 13s  ||||||||||||||||||||`.
+- The last 5 seconds play a `random.orb` sound with a rising pitch.
+- When the game starts, `GO!` is shown on the action bar with a level-up sound.
 
-| Commande | Description | Permission | Défaut |
+All plugins share the same visual identity through `theme.py` (colors, symbols, progress bar and sound helpers). Chat replies carry no prefix: only the answer is shown.
+
+## Commands
+
+### Player
+
+| Command | Description | Permission | Default |
 |---|---|---|---|
-| `/join <jeu>` | Rejoint la file d'un mini-jeu | `matchmaking.command.join` | tout le monde |
-| `/leave` | Quitte la file d'attente et renvoie au hub | `matchmaking.command.leave` | tout le monde |
+| `/join <game>` | Join a mini-game queue | `matchmaking.command.join` | everyone |
+| `/leave` | Leave the queue and return to the hub | `matchmaking.command.leave` | everyone |
 
-Un joueur en pleine partie ne peut pas utiliser `/leave` : seule la déconnexion le retire du match.
+A player in an ongoing game cannot use `/leave`: only disconnecting removes them from the match.
 
 ### Administration
 
-Toutes les sous-commandes `/mm` sont réservées aux opérateurs.
+All `/mm` subcommands are reserved for operators.
 
-| Commande | Description | Permission | Défaut |
+| Command | Description | Permission | Default |
 |---|---|---|---|
-| `/mm create <jeu> <plugin> [nom]` | Crée un mini-jeu lié à un plugin d'arènes | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm delete <jeu>` | Supprime un mini-jeu | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm setlobby <jeu>` | Définit le lobby à la position actuelle | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm sethub` | Définit le hub de retour | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm maintenance <jeu> <on\|off>` | Active ou désactive la maintenance | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm set <jeu> <clé> <valeur>` | Modifie `min_players`, `max_players`, `countdown_seconds` ou `display_name` | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm start <jeu>` | Lance une partie manuellement | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm stop <jeu>` | Arrête la partie et renvoie les joueurs au hub | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm list` | Affiche la file et l'état des arènes | `matchmaking.command.mm` + `matchmaking.admin` | OP |
-| `/mm reload` | Recharge la configuration | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm create <game> <plugin> [name]` | Create a mini-game linked to an arena plugin | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm delete <game>` | Delete a mini-game | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm setlobby <game>` | Set the lobby to your current position | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm sethub` | Set the return hub | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm maintenance <game> <on\|off>` | Toggle maintenance mode | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm set <game> <key> <value>` | Change `min_players`, `max_players`, `countdown_seconds` or `display_name` | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm start <game>` | Start a game manually | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm stop <game>` | Stop the game and send players back to the hub | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm list` | Show queues and arena status | `matchmaking.command.mm` + `matchmaking.admin` | OP |
+| `/mm reload` | Reload the configuration | `matchmaking.command.mm` + `matchmaking.admin` | OP |
 
 ## Permissions
 
-| Permission | Défaut | Usage |
+| Permission | Default | Usage |
 |---|---|---|
-| `matchmaking.command.join` | `true` | Autorise `/join <jeu>` |
-| `matchmaking.command.leave` | `true` | Autorise `/leave` |
-| `matchmaking.command.mm` | `op` | Autorise l'accès à la commande `/mm` |
-| `matchmaking.admin` | `op` | Autorise l'exécution des sous-commandes `/mm` |
+| `matchmaking.command.join` | `true` | Allows `/join <game>` |
+| `matchmaking.command.leave` | `true` | Allows `/leave` |
+| `matchmaking.command.mm` | `op` | Allows access to the `/mm` command |
+| `matchmaking.admin` | `op` | Allows running `/mm` subcommands |
 
-Pour donner l'administration du matchmaking à un grade non-op, il faut accorder **les deux** permissions :
+To grant matchmaking administration to a non-OP group, give **both** permissions:
 
 ```text
-/luckperms grant <groupe> permission matchmaking.command.mm
-/luckperms grant <groupe> permission matchmaking.admin
+/luckperms grant <group> permission matchmaking.command.mm
+/luckperms grant <group> permission matchmaking.admin
 ```
 
-`matchmaking.command.mm` ouvre la commande, `matchmaking.admin` autorise réellement les actions. Sans les deux, `/mm` reste refusé.
+`matchmaking.command.mm` opens the command and `matchmaking.admin` authorizes the actions. Without both, `/mm` stays denied.
 
-### API des plugins d'arènes
+## Configuration
 
-Le matchmaking ne gère aucune arène : il interroge le plugin lié à chaque jeu. Ce plugin doit exposer :
+Settings live in `plugins/minigame/config.json`. Chat messages are stored under the `messages` key and can be edited, then applied with `/mm reload`. On the first start after upgrading to v2, saved messages are reset to the new English defaults (tracked by `lang_version`).
+
+## Arena plugin API
+
+Matchmaking does not manage arenas itself: it queries the plugin linked to each game. That plugin must expose:
 
 ```python
 def mm_list_arenas(self) -> list[dict]:
@@ -76,9 +89,9 @@ def mm_remove_player(self, player: str) -> None:
     pass
 ```
 
-`mm_remove_player` est optionnel et appelé lors d'une déconnexion.
+`mm_remove_player` is optional and is called when a player disconnects.
 
-### Exemple de mise en place
+### Setup example
 
 ```text
 /mm sethub
@@ -87,14 +100,14 @@ def mm_remove_player(self, player: str) -> None:
 /mm set bomberwar min_players 4
 ```
 
-Le deuxième argument de `/mm create` doit être la clé exacte du plugin chargé par Endstone, pas le nom du dépôt GitHub. Pour Quake, la commande est :
+The second argument of `/mm create` must be the exact key of the plugin loaded by Endstone, not the GitHub repository name. For Quake the command is:
 
 ```text
 /mm create quake quake
 ```
 
-Les joueurs rejoignent ensuite avec `/join bomberwar` ou `/join quake`.
+Players then join with `/join bomberwar` or `/join quake`.
 
 ## Release
 
-Pousser un tag `vX.Y.Z` déclenche le build et la publication du wheel via GitHub Actions.
+Pushing to `main` triggers the build and publishes the wheel through GitHub Actions.

@@ -8,6 +8,8 @@ from endstone.command import Command
 from endstone_minigame.config import DEFAULT_CONFIG, DEFAULT_MESSAGES
 from endstone_minigame import theme
 
+LANG_VERSION = 2
+
 
 @dataclass
 class Game:
@@ -37,6 +39,8 @@ class MatchmakingManager:
         self.raw = {}
         self.reload_config()
         self._load_games()
+        if self._migrated:
+            self.save_config()
 
     def reload_config(self):
         os.makedirs(self.plugin.data_folder, exist_ok=True)
@@ -46,13 +50,24 @@ class MatchmakingManager:
         with open(self.config_path, "r", encoding="utf-8") as f:
             self.raw = json.load(f)
         self.raw.setdefault("messages", {})
+        self._migrated = False
+        if self.raw.get("lang_version") != LANG_VERSION:
+            self.raw["messages"] = dict(DEFAULT_MESSAGES)
+            self.raw["lang_version"] = LANG_VERSION
+            self._migrated = True
         for k, v in DEFAULT_MESSAGES.items():
             self.raw["messages"].setdefault(k, v)
+        self.raw["messages"]["prefix"] = ""
         self.raw.setdefault("hub", None)
         self.raw.setdefault("games", {})
 
     def save_config(self):
-        data = {"messages": self.raw["messages"], "hub": self.raw.get("hub"), "games": {}}
+        data = {
+            "lang_version": LANG_VERSION,
+            "messages": self.raw["messages"],
+            "hub": self.raw.get("hub"),
+            "games": {},
+        }
         for gid, g in self.games.items():
             data["games"][gid] = {
                 "display_name": g.display_name,
@@ -147,7 +162,7 @@ class MatchmakingManager:
     def handle_join(self, sender, game_id: str) -> bool:
         g = self.games.get(game_id)
         if not g:
-            self.tell(sender, self.msg("prefix") + self.msg("game_unknown", game=game_id, list=", ".join(self.games) or "aucun"))
+            self.tell(sender, self.msg("prefix") + self.msg("game_unknown", game=game_id, list=", ".join(self.games) or "none"))
             return True
         if g.maintenance:
             self.tell(sender, self.msg("prefix") + self.msg("maintenance", game=g.display_name))
@@ -203,10 +218,7 @@ class MatchmakingManager:
         total = g.countdown_seconds or 1
         remaining = g.countdown if g.countdown is not None else 0
         pbar = theme.bar(remaining, total, length=20)
-        text = (
-            f"{theme.AQUA}{g.display_name} {theme.GRAY}demarre dans "
-            f"{theme.YELLOW}{remaining}s {pbar}"
-        )
+        text = f"{theme.AQUA}Starting {theme.YELLOW}{remaining}s  {pbar}"
         theme.actionbar(player, text)
         if 1 <= remaining <= 5:
             theme.sound(
@@ -223,7 +235,7 @@ class MatchmakingManager:
             for p in list(g.queue):
                 player = self.server.get_player(p)
                 if player is not None:
-                    theme.actionbar(player, f"{theme.RED}{theme.CROSS} {theme.GRAY}Countdown annule, en attente de joueurs...")
+                    theme.actionbar(player, f"{theme.RED}{theme.CROSS} {theme.GRAY}Countdown cancelled, waiting for players...")
             return
         if g.countdown <= 0:
             self._start_game(g)
@@ -333,6 +345,8 @@ class MatchmakingManager:
             self.reload_config()
             self.games.clear()
             self._load_games()
+            if self._migrated:
+                self.save_config()
             self.tell(sender, self.msg("prefix") + self.msg("reloaded"))
             return True
         if sub == "sethub":
@@ -420,17 +434,17 @@ class MatchmakingManager:
     def _cmd_create(self, sender, args: list):
         gid = args[1].lower()
         if gid in self.games:
-            self.tell(sender, f"§cLe jeu {gid} existe déjà.")
+            self.tell(sender, f"§cGame {gid} already exists.")
             return
         if len(args) < 3:
-            self.tell(sender, self.msg("bad_usage", usage=f"/mm create {gid} <nom_du_plugin_minijeux>"))
+            self.tell(sender, self.msg("bad_usage", usage=f"/mm create {gid} <minigame_plugin_name>"))
             return
         plugin_name = args[2]
         display = args[3] if len(args) >= 4 else gid.capitalize()
         self.games[gid] = Game(id=gid, display_name=display, plugin_name=plugin_name)
         self.save_config()
         self.tell(sender, self.msg("prefix") + self.msg("created", game=gid, plugin=plugin_name))
-        self.tell(sender, f"§7Le plugin doit exposer mm_list_arenas() et mm_start_game(). Puis /mm setlobby {gid}.")
+        self.tell(sender, f"§7The plugin must expose mm_list_arenas() and mm_start_game(). Then run /mm setlobby {gid}.")
 
     def _cmd_setlobby(self, sender, gid: str):
         g = self.games.get(gid)
@@ -442,7 +456,7 @@ class MatchmakingManager:
             return
         loc = self._player_loc(sender)
         if not loc:
-            self.tell(sender, "§cPosition introuvable.")
+            self.tell(sender, "§cPosition not found.")
             return
         g.lobby_coords = (loc[0], loc[1], loc[2])
         g.lobby_world = loc[3]
@@ -457,9 +471,9 @@ class MatchmakingManager:
         if action == "start":
             if g.queue:
                 self._start_game(g)
-                self.tell(sender, f"§aPartie {gid} lancée manuellement.")
+                self.tell(sender, f"§aGame {gid} started manually.")
             else:
-                self.tell(sender, "§cAucun joueur dans la file.")
+                self.tell(sender, "§cNo players in the queue.")
         else:
             for p in list(g.playing):
                 self.send_to_hub(p)
@@ -468,12 +482,12 @@ class MatchmakingManager:
             g.countdown = None
             for cmd in g.end_commands:
                 self.console(cmd.format(game=g.id))
-            self.tell(sender, f"§a{gid} arrêté.")
+            self.tell(sender, f"§a{gid} stopped.")
 
     def _cmd_list(self, sender):
-        self.tell(sender, "§8§l--- Mini-jeux ---")
+        self.tell(sender, "§8§l--- Mini-games ---")
         if not self.games:
-            self.tell(sender, "§7Aucun jeu. Crée-en un : /mm create <id> <plugin>")
+            self.tell(sender, "§7No games yet. Create one: /mm create <id> <plugin>")
             return
         for gid, g in self.games.items():
             flag = " §c[MAINT]" if g.maintenance else ""
@@ -483,10 +497,10 @@ class MatchmakingManager:
                 try:
                     arenas = mg.mm_list_arenas() or []
                     free = sum(1 for a in arenas if a.get("free"))
-                    arenas_txt = f"{free}/{len(arenas)} libres"
+                    arenas_txt = f"{free}/{len(arenas)} free"
                 except Exception:
-                    arenas_txt = "erreur API"
-            self.tell(sender, f"§b{g.display_name} §7({gid})§r{flag} §8- file: {len(g.queue)}/{g.max_players} | min: {g.min_players} | countdown: {g.countdown_seconds}s | arènes: {arenas_txt} | état: {g.state}")
+                    arenas_txt = "API error"
+            self.tell(sender, f"§b{g.display_name} §7({gid})§r{flag} §8- queue: {len(g.queue)}/{g.max_players} | min: {g.min_players} | countdown: {g.countdown_seconds}s | arenas: {arenas_txt} | state: {g.state}")
 
     def _has_admin(self, sender) -> bool:
         if hasattr(sender, "has_permission"):
