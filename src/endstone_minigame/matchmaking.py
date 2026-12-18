@@ -277,7 +277,6 @@ class MatchmakingManager:
         for p in players:
             player = self.server.get_player(p)
             if player is not None:
-                theme.title(player, f"{theme.GREEN}{theme.BOLD}GO !", f"{theme.GRAY}{g.display_name}", 0, 15, 10)
                 theme.actionbar(player, f"{theme.GREEN}{theme.BOLD}GO ! {theme.GRAY}- {theme.WHITE}{g.display_name}")
                 theme.sound(self.server, p, "random.levelup", volume=1.0, pitch=1.2)
         for cmd in g.start_commands:
