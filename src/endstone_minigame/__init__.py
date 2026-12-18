@@ -5,7 +5,7 @@ from endstone.event import event_handler, PlayerQuitEvent
 from endstone_minigame.updater import run_auto_update
 from endstone_minigame.matchmaking import MatchmakingManager
 
-__version__ = "1.2.3"
+__version__ = "2.0.0"
 
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
@@ -19,30 +19,30 @@ class MiniGamePlugin(Plugin):
     version = __version__
     prefix = "MiniGame"
     api_version = "0.11"
-    description = "Plugin de matchmaking configurable : jeux, lobby, hub et maintenance."
+    description = "Configurable matchmaking plugin: games, lobby, hub and maintenance."
 
     commands = {
         "join": {
-            "description": "Rejoindre la file d'un mini-jeu.",
-            "usages": ["/join <jeu: str>"],
+            "description": "Join a mini-game queue.",
+            "usages": ["/join <game: str>"],
             "permissions": ["matchmaking.command.join"],
         },
         "leave": {
-            "description": "Quitter la file ou la partie en cours.",
+            "description": "Leave the queue.",
             "usages": ["/leave"],
             "permissions": ["matchmaking.command.leave"],
         },
         "mm": {
-            "description": "Gestion des mini-jeux.",
+            "description": "Manage mini-games.",
             "usages": [
-                "/mm create <jeu: str> <plugin: str> [nom: str]",
-                "/mm delete <jeu: str>",
-                "/mm setlobby <jeu: str>",
+                "/mm create <game: str> <plugin: str> [name: str]",
+                "/mm delete <game: str>",
+                "/mm setlobby <game: str>",
                 "/mm sethub",
-                "/mm maintenance <jeu: str> <etat: str>",
-                "/mm set <jeu: str> <reglage: message>",
-                "/mm start <jeu: str>",
-                "/mm stop <jeu: str>",
+                "/mm maintenance <game: str> <state: str>",
+                "/mm set <game: str> <setting: message>",
+                "/mm start <game: str>",
+                "/mm stop <game: str>",
                 "/mm list",
                 "/mm reload",
             ],
@@ -51,29 +51,29 @@ class MiniGamePlugin(Plugin):
     }
 
     permissions = {
-        "matchmaking.command.join": {"description": "Rejoindre un jeu.", "default": True},
-        "matchmaking.command.leave": {"description": "Quitter.", "default": True},
-        "matchmaking.command.mm": {"description": "Gestion matchmaking.", "default": "op"},
-        "matchmaking.admin": {"description": "Admin matchmaking.", "default": "op"},
+        "matchmaking.command.join": {"description": "Join a game.", "default": True},
+        "matchmaking.command.leave": {"description": "Leave a queue.", "default": True},
+        "matchmaking.command.mm": {"description": "Matchmaking management.", "default": "op"},
+        "matchmaking.admin": {"description": "Matchmaking admin.", "default": "op"},
     }
 
     def on_load(self) -> None:
         run_auto_update()
 
     def on_enable(self) -> None:
-        self.logger.info(f"{YELLOW}[MiniGame] Activation de MiniGame v{__version__}...{RESET}")
+        self.logger.info(f"{YELLOW}[MiniGame] Enabling MiniGame v{__version__}...{RESET}")
         self.mm = MatchmakingManager(self)
         self.register_events(self)
         self.server.scheduler.run_task(self, self.mm.monitor, delay=20, period=100)
-        self.logger.info(f"{GREEN}[MiniGame] Active avec succes (v{__version__}).{RESET}")
+        self.logger.info(f"{GREEN}[MiniGame] Enabled successfully (v{__version__}).{RESET}")
 
     def on_disable(self) -> None:
         try:
             self.server.scheduler.cancel_tasks(self)
         except Exception as exc:
-            self.logger.warning(f"{RED}[MiniGame] Erreur a l'arret des taches: {exc}{RESET}")
+            self.logger.warning(f"{RED}[MiniGame] Error while stopping tasks: {exc}{RESET}")
         run_auto_update()
-        self.logger.info(f"{ORANGE}[MiniGame] Desactive (v{__version__}).{RESET}")
+        self.logger.info(f"{ORANGE}[MiniGame] Disabled (v{__version__}).{RESET}")
 
     def on_command(self, sender: CommandSender, command: Command, args: list) -> bool:
         if command.name == "mm" and args and args[0].lower() == "set":
@@ -82,18 +82,18 @@ class MiniGamePlugin(Plugin):
 
     def _cmd_set(self, sender: CommandSender, args: list) -> bool:
         if not sender.has_permission("matchmaking.command.mm"):
-            sender.send_message("§cTu n'as pas la permission d'utiliser cette commande.")
+            sender.send_message("§cYou do not have permission to use this command.")
             return True
         if len(args) < 2:
-            sender.send_message("§cUtilisation : /mm set <jeu> <cle> <valeur>")
+            sender.send_message("§cUsage: /mm set <game> <key> <value>")
             return True
         game = self.mm.games.get(args[0].lower())
         if game is None:
-            sender.send_message(f"§cJeu inconnu : {args[0]}")
+            sender.send_message(f"§cUnknown game: {args[0]}")
             return True
         rest = " ".join(args[1:]).strip()
         if " " not in rest:
-            sender.send_message("§cUtilisation : /mm set <jeu> <cle> <valeur>")
+            sender.send_message("§cUsage: /mm set <game> <key> <value>")
             return True
         key, value = rest.split(" ", 1)
         key = key.strip()
@@ -102,12 +102,12 @@ class MiniGamePlugin(Plugin):
             try:
                 value = int(value)
             except ValueError:
-                sender.send_message(f"§cValeur invalide pour {key} : {value}")
+                sender.send_message(f"§cInvalid value for {key}: {value}")
                 return True
         elif key == "display_name":
             value = value
         else:
-            sender.send_message(f"§cRéglage inconnu : {key}. Utilise : min_players, max_players, countdown_seconds, display_name.")
+            sender.send_message(f"§cUnknown setting: {key}. Use: min_players, max_players, countdown_seconds, display_name.")
             return True
         setattr(game, key, value)
         self.mm.save_config()

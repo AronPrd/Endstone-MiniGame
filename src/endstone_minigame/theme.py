@@ -1,8 +1,7 @@
-"""DA commune ObiDev pour tous les plugins Endstone.
+"""Shared ObiDev visual identity for all Endstone plugins.
 
-Centralise les couleurs, symboles et helpers visuels (prefix, titres,
-actionbar, barres de progression, sons) pour garder un rendu identique
-d'un plugin a l'autre.
+Centralizes colors, symbols and visual helpers (prefix, titles, action bar,
+progress bars, sounds) so every plugin looks the same.
 """
 
 DARK = "§8"
@@ -23,12 +22,11 @@ DIAMOND = "◆"
 CHECK = "✔"
 CROSS = "✖"
 
-BAR_ON = "█"
-BAR_OFF = "░"
+BAR_CHAR = "|"
 
 
 def prefix(game: str = "MiniGame") -> str:
-    """Prefixe unifie commun a tous les plugins."""
+    """Unified chat prefix shared by all plugins."""
     return f"{DARK}[{AQUA}{DIAMOND} {WHITE}{game}{DARK}] {RESET}"
 
 
@@ -45,13 +43,13 @@ def info(text: str) -> str:
 
 
 def bar(value, total, length: int = 20) -> str:
-    """Barre de progression coloree (vert > jaune > rouge) qui se vide."""
+    """Thin progress bar (green > yellow > red) that empties over time."""
     if total <= 0:
         total = 1
     ratio = max(0.0, min(1.0, value / total))
     filled = int(round(ratio * length))
     color = GREEN if ratio > 0.5 else (YELLOW if ratio > 0.2 else RED)
-    return f"{DARK}[{color}{BAR_ON * filled}{DARK}{BAR_OFF * (length - filled)}{DARK}]"
+    return f"{color}{BAR_CHAR * filled}{DARK}{BAR_CHAR * (length - filled)}"
 
 
 def actionbar(player, text: str) -> None:
@@ -69,7 +67,7 @@ def title(player, top: str, bottom: str = "", fade_in: int = 0, stay: int = 20, 
 
 
 def sound(server, player_name: str, sound_name: str = "random.orb", volume: float = 1.0, pitch: float = 1.0) -> None:
-    """Joue un son a la position du joueur."""
+    """Play a sound at the player's position."""
     try:
         player = server.get_player(player_name)
         if player is None:

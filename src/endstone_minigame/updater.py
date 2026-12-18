@@ -64,7 +64,7 @@ def _cleanup_old_install():
 
 
 def _install_wheel(wheel_path):
-    """Extrait reellement le wheel dans site-packages pour l'appliquer au prochain demarrage."""
+    """Extract the wheel into site-packages so it is applied on the next start."""
     site_packages = _site_packages()
     os.makedirs(site_packages, exist_ok=True)
     _cleanup_old_install()
@@ -78,7 +78,7 @@ def run_auto_update():
         tag = str(release.get("tag_name", "")).lstrip("v")
         current = endstone_minigame.__version__
         if _version_tuple(tag) <= _version_tuple(current):
-            print(PURPLE + "[MiniGame] Deja a jour (v" + current + ")" + RESET, flush=True)
+            print(PURPLE + "[MiniGame] Up to date (v" + current + ")" + RESET, flush=True)
             return
 
         asset = next(
@@ -86,7 +86,7 @@ def run_auto_update():
             None,
         )
         if asset is None:
-            print(PURPLE + "[MiniGame] Aucun .whl dans la derniere release" + RESET, flush=True)
+            print(PURPLE + "[MiniGame] No .whl found in the latest release" + RESET, flush=True)
             return
 
         os.makedirs(PLUGINS_DIR, exist_ok=True)
@@ -106,9 +106,9 @@ def run_auto_update():
         _install_wheel(target)
 
         print(
-            PURPLE + "[MiniGame] Mise a jour installee : " + asset["name"]
-            + " (redemarre le serveur une fois)" + RESET,
+            PURPLE + "[MiniGame] Update installed: " + asset["name"]
+            + " (restart the server once)" + RESET,
             flush=True,
         )
     except Exception as error:
-        print(PURPLE + "[MiniGame] Mise a jour ignoree : " + str(error) + RESET, flush=True)
+        print(PURPLE + "[MiniGame] Update skipped: " + str(error) + RESET, flush=True)
