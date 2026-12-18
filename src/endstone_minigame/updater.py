@@ -4,6 +4,7 @@ import os
 import shutil
 import sys
 import urllib.request
+import zipfile
 
 import endstone_minigame
 
@@ -62,6 +63,15 @@ def _cleanup_old_install():
             shutil.rmtree(path, ignore_errors=True)
 
 
+def _install_wheel(wheel_path):
+    """Extrait reellement le wheel dans site-packages pour l'appliquer au prochain demarrage."""
+    site_packages = _site_packages()
+    os.makedirs(site_packages, exist_ok=True)
+    _cleanup_old_install()
+    with zipfile.ZipFile(wheel_path) as archive:
+        archive.extractall(site_packages)
+
+
 def run_auto_update():
     try:
         release = _latest_release()
@@ -93,10 +103,10 @@ def run_auto_update():
                 os.remove(old)
         os.replace(temp, target)
 
-        _cleanup_old_install()
+        _install_wheel(target)
 
         print(
-            PURPLE + "[MiniGame] Mise a jour telechargee : " + asset["name"]
+            PURPLE + "[MiniGame] Mise a jour installee : " + asset["name"]
             + " (redemarre le serveur une fois)" + RESET,
             flush=True,
         )
