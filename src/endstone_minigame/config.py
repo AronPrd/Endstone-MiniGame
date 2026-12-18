@@ -1,5 +1,7 @@
+from endstone_minigame.theme import prefix as _ui_prefix
+
 DEFAULT_MESSAGES = {
-    "prefix": "§8[§bMatchmaking§8] ",
+    "prefix": _ui_prefix("MiniGame"),
     "game_unknown": "§cJeu inconnu : {game}. Dispo : {list}.",
     "maintenance": "§cLe jeu {game} est en maintenance.",
     "already_in_game": "§cTu es déjà dans une file ou une partie.",

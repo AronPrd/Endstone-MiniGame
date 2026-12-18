@@ -6,6 +6,7 @@ from typing import Optional
 from endstone.command import Command
 
 from endstone_minigame.config import DEFAULT_CONFIG, DEFAULT_MESSAGES
+from endstone_minigame import theme
 
 
 @dataclass
@@ -195,6 +196,24 @@ class MatchmakingManager:
         g.countdown = g.countdown_seconds
         self._tick(g)
 
+    def _render_countdown(self, g: Game, name: str):
+        player = self.server.get_player(name)
+        if player is None:
+            return
+        total = g.countdown_seconds or 1
+        remaining = g.countdown if g.countdown is not None else 0
+        pbar = theme.bar(remaining, total, length=20)
+        text = (
+            f"{theme.AQUA}{g.display_name} {theme.GRAY}demarre dans "
+            f"{theme.YELLOW}{remaining}s {pbar}"
+        )
+        theme.actionbar(player, text)
+        if 1 <= remaining <= 5:
+            theme.sound(
+                self.server, name, "random.orb",
+                volume=1.0, pitch=1.0 + (5 - remaining) * 0.1,
+            )
+
     def _tick(self, g: Game):
         if g.state != "COUNTDOWN" or g.countdown is None:
             return
@@ -202,13 +221,15 @@ class MatchmakingManager:
             g.state = "WAITING"
             g.countdown = None
             for p in list(g.queue):
-                self.tell_name(p, self.msg("prefix") + self.msg("cancelled"))
+                player = self.server.get_player(p)
+                if player is not None:
+                    theme.actionbar(player, f"{theme.RED}{theme.CROSS} {theme.GRAY}Countdown annule, en attente de joueurs...")
             return
         if g.countdown <= 0:
             self._start_game(g)
             return
         for p in list(g.queue):
-            self.tell_name(p, self.msg("prefix") + self.msg("countdown", game=g.display_name, seconds=g.countdown))
+            self._render_countdown(g, p)
         g.countdown -= 1
         self.server.scheduler.run_task(self.plugin, lambda: self._tick(g), delay=20)
 
@@ -254,7 +275,11 @@ class MatchmakingManager:
         g.state = "PLAYING"
         g.countdown = None
         for p in players:
-            self.tell_name(p, self.msg("prefix") + self.msg("started", game=g.display_name))
+            player = self.server.get_player(p)
+            if player is not None:
+                theme.title(player, f"{theme.GREEN}{theme.BOLD}GO !", f"{theme.GRAY}{g.display_name}", 0, 15, 10)
+                theme.actionbar(player, f"{theme.GREEN}{theme.BOLD}GO ! {theme.GRAY}- {theme.WHITE}{g.display_name}")
+                theme.sound(self.server, p, "random.levelup", volume=1.0, pitch=1.2)
         for cmd in g.start_commands:
             self.console(cmd.format(game=g.id, arena=arena_id, players=len(players)))
 
